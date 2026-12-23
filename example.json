@@ -1,0 +1,33 @@
+{
+  "min_execution_delay_seconds": 2,
+  "events": [
+    {
+      "id": "valid",
+      "decision_at": "2026-06-01T10:00:00Z",
+      "signal_at": "2026-06-01T10:00:01Z",
+      "order_at": "2026-06-01T10:00:02Z",
+      "fill_at": "2026-06-01T10:00:04Z",
+      "features": [
+        {
+          "name": "prior_close",
+          "observed_at": "2026-06-01T09:55:00Z",
+          "available_at": "2026-06-01T09:55:02Z"
+        }
+      ]
+    },
+    {
+      "id": "suspect",
+      "decision_at": "2026-06-01T10:05:00Z",
+      "signal_at": "2026-06-01T10:05:00Z",
+      "order_at": "2026-06-01T10:05:00Z",
+      "fill_at": "2026-06-01T10:05:00Z",
+      "features": [
+        {
+          "name": "future_close",
+          "observed_at": "2026-06-01T10:10:00Z",
+          "available_at": "2026-06-01T10:10:01Z"
+        }
+      ]
+    }
+  ]
+}
