@@ -1,61 +1,39 @@
-# signal-timing-audit
+# Signal Timing Audit
 
-Detect feature-time leakage and impossible signal-to-execution sequencing in strategy logs.
+A dataset's observation time isn't necessarily the time it became usable. A strategy that relies on a closing bar, filing or revised value before it was actually available may look better in a backtest than its timestamp trail justifies. This tool checks that trail from observation and availability through decision, signal, order and fill.
 
-## Quick start
+## Inspect the evidence
 
-Python 3.10+; no third-party dependencies.
+Python 3.10+ and the standard library are sufficient.
 
-```bash
+```sh
 python tool.py example.json
+python tool.py scenario.json --html timing-evidence.html
+```
+
+The small example has one clean signal and one with `FEATURE_LOOKAHEAD` and `EXECUTION_DELAY_TOO_SHORT`. The extended [scenario](scenario.json) also includes missing feature metadata, impossible sequencing, and an unfilled order.
+
+Open [the generated HTML example](example-report.html) locally after downloading it. Each event has its own relative UTC time scale, a dashed decision-time cutoff, exact timestamps and offsets, issue explanations, and explicit missing-order/fill markers. Filter to clean, flagged or unverifiable events and expand or collapse each evidence group. Flags take precedence in the filter, so totals can overlap. Compare exact timestamps across events rather than marker placements. No server or external scripts are required.
+
+## Which timestamps matter?
+
+Every record has a unique ID, `decision_at`, `signal_at`, optional `order_at` and `fill_at`, and a features list. A feature has a name, `observed_at` (when the value happened) and `available_at` (when it could actually be used). All timestamps require an explicit timezone.
+
+The audit expects observation ≤ availability ≤ decision, followed by decision ≤ signal ≤ order ≤ fill for present stages. Set `min_execution_delay_seconds` to impose a minimum signal-to-fill delay. A fill without an order timestamp is flagged; an unfilled order is legitimate. An empty feature list cannot substantiate availability.
+
+```sh
+python tool.py scenario.json --detailed
+python tool.py scenario.json --html timing-evidence.html --fail-on-issue
+```
+
+`--detailed` adds timeline metadata to the JSON; it is also available via `analyze(payload, detailed=True)`. The optional CI gate exits 1 on flagged **or** unverifiable events while still writing JSON and any requested HTML. Normal successful reports exit 0; malformed input exits 2. Decimal results are strings.
+
+This audits supplied metadata, not the source of that metadata. It cannot establish that historical revisions were handled correctly, that a live feed matched the recorded availability or that events sharing a timestamp occurred in the given order. Daily observation, market close and data publication times should not be conflated. All fixtures are synthetic. Keep sensitive reports local.
+
+## Tests
+
+```sh
 python -m unittest discover -v
 ```
 
-This repository includes a complete synthetic input fixture, so neither a broker
-account nor market data access is needed. Decimal results are JSON strings to
-retain their precision; counts and flags are ordinary JSON numbers/booleans.
-The command exits 2 on malformed input. Import `analyze(payload)` to use it in
-your own scripts.
-
-## Input and interpretation
-
-Each event provides unique id, decision_at, signal_at, optional order_at and fill_at, and a features list. Each feature records name, observed_at (time the observation happened) and available_at (time it could be known). Every time requires an explicit timezone. Validate observation <= availability <= decision, decision <= signal <= order <= fill, and optional minimum delay from signal to fill. Unfilled orders remain legitimate. Empty features are explicitly unverifiable.
-
-The tool audits metadata you supply. It cannot prove a dataset has no revision bias, that a live feed matches historical availability, or that equal timestamp events really happened in the recorded order. It does not reconstruct cross-sectional signal generation. For daily bars, distinguish close timestamps from bar start timestamps rather than assigning all values midnight.
-
-## Example output highlights
-
-The suspect signal has both FEATURE_LOOKAHEAD and EXECUTION_DELAY_TOO_SHORT; the first event is clean.
-
-All data is synthetic. This is an engineering/diagnostic utility rather than
-a trading recommendation, execution system, or a promise of results. Check
-your source data, timestamps, units, and fee assumptions before relying on it.
-
-## License
-
-MIT.
-
-## Offline evidence timeline
-
-Download and open [the generated HTML example](example-report.html) in your
-browser. Each event has a normalized timeline with a decision-time cutoff,
-exact UTC timestamp and relative offset table, issue explanations, and explicit
-missing order/fill markers. Filter by clean, flagged, or unverifiable; expand or
-collapse evidence groups; no server, CDN, or external scripts. The original
-JSON example remains unchanged; `scenario.json` adds missing metadata,
-impossible sequencing and a legitimate unfilled order.
-
-```bash
-python tool.py scenario.json --html timing-evidence.html
-python tool.py scenario.json --detailed
-# CI-friendly: flag questionable events AND missing feature provenance
-python tool.py scenario.json --fail-on-issue
-```
-
-The report's timeline uses a separate relative scale for each event; compare
-exact timestamps rather than marker positions across events. A dashed line is
-the decision timestamp. Flags take precedence over unverifiable for filtering,
-so totals can overlap. Exit codes: 0 audit completed or clean gate; 1 flagged
-or unverifiable events only when requested; 2 malformed input. On a failed
-gate, JSON output and requested HTML are still written. Reports contain source
-metadata, so store them locally if sensitive.
+[MIT license](LICENSE).
